@@ -1,0 +1,177 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2822
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;}
+{\colortbl;\red255\green255\blue255;}
+{\*\expandedcolortbl;;}
+\paperw11900\paperh16840\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 <!DOCTYPE html>\
+<html lang="en">\
+<head>\
+    <meta charset="UTF-8">\
+    <title>Business T&M Tracker - EUR Final</title>\
+    <style>\
+        body \{ font-family: sans-serif; margin: 20px; background-color: #f4f7f6; \}\
+        .container \{ max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); \}\
+        h2 \{ color: #333; border-bottom: 2px solid #eee; padding-bottom: 10px; \}\
+        .config-section \{ background: #e9ecef; padding: 15px; border-radius: 4px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; \}\
+        .form-group \{ margin-bottom: 15px; \}\
+        label \{ display: block; margin-bottom: 5px; font-weight: bold; \}\
+        input \{ width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ddd; border-radius: 4px; \}\
+        .search-bar \{ margin-top: 25px; background: #fffde7; border: 1px solid #fdd835; \}\
+        .btn-group \{ margin-top: 10px; display: flex; gap: 10px; flex-wrap: wrap; \}\
+        button \{ border: none; padding: 10px 15px; cursor: pointer; border-radius: 4px; color: white; font-weight: bold; \}\
+        .btn-add \{ background-color: #28a745; \}\
+        .btn-export \{ background-color: #007bff; \}\
+        .btn-clear \{ background-color: #6c757d; \}\
+        .btn-delete \{ background-color: #dc3545; padding: 5px 10px; font-size: 0.8em; \}\
+        table \{ width: 100%; border-collapse: collapse; margin-top: 10px; \}\
+        th, td \{ border: 1px solid #ddd; padding: 12px; text-align: left; \}\
+        th \{ background-color: #f8f9fa; \}\
+        .grand-total \{ font-weight: bold; color: #28a745; \}\
+    </style>\
+</head>\
+<body>\
+\
+<div class="container">\
+    <h2>T&M Tracker (\'80)</h2>\
+    \
+    <div class="config-section">\
+        <label>Your Hourly Rate (\'80):</label>\
+        <input type="number" id="hourlyRate" style="width: 100px;" value="50" onchange="saveRate()">\
+    </div>\
+\
+    <div class="form-group">\
+        <label>Client / Task Name</label>\
+        <input type="text" id="taskName" placeholder="e.g. Smith & Co - Extra Consulting">\
+    </div>\
+    <div class="form-group">\
+        <label>Hours Worked</label>\
+        <input type="number" id="hours" step="0.5" placeholder="0.0">\
+    </div>\
+    <div class="form-group">\
+        <label>Material Costs (\'80)</label>\
+        <input type="number" id="materials" step="0.01" placeholder="0.00">\
+    </div>\
+\
+    <div class="btn-group">\
+        <button class="btn-add" onclick="addEntry()">Log Task</button>\
+        <button class="btn-export" onclick="exportToCSV()">Download CSV</button>\
+        <button class="btn-clear" onclick="clearAllData()">Clear All Logs</button>\
+    </div>\
+\
+    <input type="text" id="searchInput" class="search-bar" placeholder="\uc0\u55357 \u56589  Search tasks or clients..." onkeyup="renderTable()">\
+\
+    <table id="recordTable">\
+        <thead>\
+            <tr>\
+                <th>Task</th>\
+                <th>Hours</th>\
+                <th>Materials</th>\
+                <th>Task Total</th>\
+                <th>Action</th>\
+            </tr>\
+        </thead>\
+        <tbody id="tableBody"></tbody>\
+    </table>\
+</div>\
+\
+<script>\
+    let entries = JSON.parse(localStorage.getItem('tm_logs_eur')) || [];\
+    let rateInput = document.getElementById('hourlyRate');\
+    \
+    rateInput.value = localStorage.getItem('tm_rate') || 50;\
+\
+    function saveRate() \{\
+        localStorage.setItem('tm_rate', rateInput.value);\
+        renderTable();\
+    \}\
+\
+    function addEntry() \{\
+        const task = document.getElementById('taskName').value;\
+        const hours = parseFloat(document.getElementById('hours').value) || 0;\
+        const materials = parseFloat(document.getElementById('materials').value) || 0;\
+        const currentRate = parseFloat(rateInput.value) || 0;\
+\
+        if (!task) return alert("Please enter a task name.");\
+\
+        const entry = \{ \
+            id: Date.now(), \
+            task, \
+            hours, \
+            materials,\
+            rateAtTime: currentRate \
+        \};\
+\
+        entries.push(entry);\
+        saveData();\
+        \
+        document.getElementById('taskName').value = '';\
+        document.getElementById('hours').value = '';\
+        document.getElementById('materials').value = '';\
+    \}\
+\
+    function deleteEntry(id) \{\
+        if(confirm("Delete this entry?")) \{\
+            entries = entries.filter(e => e.id !== id);\
+            saveData();\
+        \}\
+    \}\
+\
+    function clearAllData() \{\
+        if(confirm("Are you sure you want to delete ALL logs? This cannot be undone!")) \{\
+            entries = [];\
+            saveData();\
+        \}\
+    \}\
+\
+    function saveData() \{\
+        localStorage.setItem('tm_logs_eur', JSON.stringify(entries));\
+        renderTable();\
+    \}\
+\
+    function renderTable() \{\
+        const tbody = document.getElementById('tableBody');\
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();\
+        tbody.innerHTML = '';\
+\
+        const filtered = entries.filter(e => e.task.toLowerCase().includes(searchTerm));\
+\
+        filtered.forEach(e => \{\
+            const laborCost = e.hours * e.rateAtTime;\
+            const total = laborCost + e.materials;\
+\
+            const row = `<tr>\
+                <td>$\{e.task\}</td>\
+                <td>$\{e.hours\} h</td>\
+                <td>\'80$\{e.materials.toFixed(2)\}</td>\
+                <td class="grand-total">\'80$\{total.toFixed(2)\}</td>\
+                <td><button class="btn-delete" onclick="deleteEntry($\{e.id\})">Delete</button></td>\
+            </tr>`;\
+            tbody.innerHTML += row;\
+        \});\
+    \}\
+\
+    function exportToCSV() \{\
+        if (entries.length === 0) return alert("No data to export!");\
+\
+        let csvContent = "data:text/csv;charset=utf-8,Task,Hours,Rate,Materials,Total(EUR)\\n";\
+        entries.forEach(e => \{\
+            const total = (e.hours * e.rateAtTime) + e.materials;\
+            csvContent += `$\{e.task\},$\{e.hours\},$\{e.rateAtTime\},$\{e.materials\},$\{total.toFixed(2)\}\\n`;\
+        \});\
+\
+        const encodedUri = encodeURI(csvContent);\
+        const link = document.createElement("a");\
+        link.setAttribute("href", encodedUri);\
+        link.setAttribute("download", "business_billing_eur.csv");\
+        document.body.appendChild(link);\
+        link.click();\
+        document.body.removeChild(link);\
+    \}\
+\
+    renderTable();\
+</script>\
+\
+</body>\
+</html>}
